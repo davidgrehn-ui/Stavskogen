@@ -1,4 +1,4 @@
-# Stavskogen
+# STAVA!
 
 Ett svenskt plattformsspel för barn som lär sig stava. Statiska filer utan byggsteg: öppna `index.html` via en webbserver, till exempel GitHub Pages.
 
