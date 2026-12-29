@@ -144,6 +144,16 @@ svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke
 </main>
 <section id="win" class="ov dim" hidden><div class="panel"><h2 id="winT">Hurra!</h2><p id="winP" style="margin:0"></p><div class="cards" id="winC"></div><div class="btns"><button class="chunk" id="bNext">Nästa värld</button><button class="chunk alt" id="bAgain">Spela igen</button><button class="chunk alt" id="bMap">Kartan</button></div></div></section>
 <section id="over" class="ov dim" hidden><div class="panel"><h2>Oj, hjärtana tog slut!</h2><p style="margin:0">Det gör inget. Öva på orden och försök igen.</p><div class="cards" id="overC"></div><div class="btns"><button class="chunk" id="bRetry">Försök igen</button><button class="chunk alt" id="bOverMap">Kartan</button></div></div></section>
+<style>
+#turn{align-items:center;justify-content:center;gap:18px;text-align:center;color:#fff}
+#turn svg{width:150px;height:150px;overflow:visible}
+#turn g{transform-origin:75px 75px;animation:turn 2.6s ease-in-out infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#turn h2{margin:0;font-size:32px;line-height:1.1}
+#turn p{margin:0;font-size:18px;max-width:22em}
+@media(prefers-reduced-motion:reduce){#turn g{transform:rotate(-90deg)}}
+</style>
+<section id="turn" class="ov dim" hidden><svg viewBox="0 0 150 150" aria-hidden="true"><g><rect x="42" y="14" width="66" height="122" rx="13" fill="#fffaf0"/><rect x="48" y="24" width="54" height="102" rx="5" fill="#8fd6e8"/><path d="M48 98h54v23a5 5 0 0 1-5 5H53a5 5 0 0 1-5-5z" fill="#5cb548"/><circle cx="86" cy="44" r="9" fill="#ffe27a"/></g></svg><h2>Vrid telefonen på sidan!</h2><p>Då syns mer av banan, och fingrarna är inte i vägen.</p><button class="chunk" id="bTurn">Spela så här ändå</button></section>
 <section id="book" class="ov dim" hidden><div class="panel"><div class="head"><h2 id="bookT">Min ordbok</h2><button class="rnd x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bookC"></div></div></section>
 <section id="own" class="ov dim" hidden><div class="panel"><div class="head"><h2>Egna ord</h2><button class="rnd x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <p>För dig som är vuxen: lägg till namn eller andra ord som barnet vill öva på, 2 till 6 bokstäver. Ett av dem dyker upp på varje bana.</p>
@@ -475,9 +485,9 @@ function view(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRat
 function draw(dt){
  view();const t=TH[wi],menu=mode==='menu';
  let mt=0,mh=0;if(menu){mt=$('worlds').getBoundingClientRect().top/sc;mh=mt-$('menu').querySelector('p').getBoundingClientRect().bottom/sc}
- let off=menu?H-mt+14:touch?Math.max(120,($('pad').offsetHeight+22)/sc):130;if(cur)off=$('spell').offsetHeight/sc+56;
+ let off=menu?H-mt+14:touch?Math.max(120,($('pad').offsetHeight+22+(H>W?clamp(H*sc*.15,50,130):0))/sc):130;if(cur)off=$('spell').offsetHeight/sc+56;
  const ref=cur?cur.gy:P.on?P.y:Math.min(P.ly??420,P.y>(P.ly??420)?Math.min(P.y,420):P.ly??420);if(P.on)P.ly=P.y;
- const ty=ref+off-H,tx=cur?Math.min(P.x-Math.max(W*.2,152),Math.max(P.x-W*.38,cur.x+cur.w/2+30-W/2)):P.x-W*.38,e=1-Math.exp(-dt*4);
+ const ty=Math.min(ref+off-H,cur||menu||W>H?1e9:P.y-150),tx=cur?Math.min(P.x-Math.max(W*.2,152),Math.max(P.x-W*.38,cur.x+cur.w/2+30-W/2)):P.x-W*.38,e=1-Math.exp(-dt*4);
  if(cam.y==null){cam.y=ty;cam.x=tx}cam.x+=(tx-cam.x)*(1-Math.exp(-dt*6));cam.y+=(ty-cam.y)*e;
  g.setTransform(sc*dpr,0,0,sc*dpr,0,0);sky(wi,clamp(420-cam.y,H*.3,H+80));
  g.save();g.translate(-cam.x,-cam.y);
@@ -508,7 +518,11 @@ function draw(dt){
 const card=w=>`<button data-w="${w}"><img alt="" src="${src(w)}">${w}</button>`;
 function show(m){mode=m;$('menu').hidden=m!=='menu';$('hud').hidden=m!=='play';$('pad').hidden=m!=='play'||!touch;$('spell').hidden=true;$('win').hidden=$('over').hidden=true;cur=null;quiet();slot();
  if(m==='menu'){build(0);worlds()}}
-function start(w,words){build(w,words);show('play');document.activeElement?.blur?.()}
+/* Tipsa om liggande läge när en mobil hålls upprätt. Försvinner när man vrider, och kommer inte tillbaka om man tackat nej. */
+let noTurn=false;const upright=()=>touch&&innerHeight>innerWidth&&innerWidth<600;
+const turnTip=()=>{$('turn').hidden=!(mode==='play'&&!noTurn&&upright())};
+addEventListener('resize',turnTip);$('bTurn').onclick=()=>{noTurn=true;turnTip()};
+function start(w,words){build(w,words);show('play');turnTip();document.activeElement?.blur?.()}
 function worlds(){$('worlds').innerHTML=TH.map((t,i)=>`<button data-i="${i}"><canvas width="320" height="200"></canvas>${t.n}<small>${t.sub}${S.done.includes(i)?', klarad!':''}</small></button>`).join('');thumbs()}
 function thumbs(){const k=[W,H,cam.x];[...$('worlds').querySelectorAll('canvas')].forEach((c,i)=>{W=780;H=490;cam.x=500+i*130;cv.width=780;cv.height=490;g.setTransform(1,0,0,1,0,0);sky(i,440);g.fillStyle=TH[i].top;g.fillRect(0,440,780,50);c.getContext('2d').drawImage(cv,0,0,320,200)});[W,H,cam.x]=k}
 $('worlds').onclick=e=>{const b=e.target.closest('button');if(b)start(+b.dataset.i)};
